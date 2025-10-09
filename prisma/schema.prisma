@@ -1,0 +1,93 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
+}
+
+model User {
+  id            String    @id @default(uuid())
+  email         String    @unique
+  passwordHash  String?
+  accounts      Account[]
+  sessions      Session[]
+}
+
+model Account {
+  id                 String  @id @default(uuid())
+  userId             String
+  type               String
+  provider           String
+  providerAccountId  String
+  access_token       String?
+  refresh_token      String?
+  expires_at         Int?
+  user               User    @relation(fields: [userId], references: [id])
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(uuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id])
+}
+
+model Lead {
+  id         String   @id @default(uuid())
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  firstName  String?
+  lastName   String?
+  email      String?
+  company    String?
+  stage      String?
+  score      Float?
+  properties Json?
+  qualified  Boolean? @default(false)
+  qualificationReason String?
+}
+
+model ScoringRule {
+  id          String   @id @default(uuid())
+  name        String
+  weight      Float
+  enabled     Boolean @default(true)
+  condition   Json
+}
+
+model PipelineStage {
+  id    String @id @default(uuid())
+  name  String @unique
+  order Int
+}
+
+model MessageTemplate {
+  id      String  @id @default(uuid())
+  name    String  @unique
+  subject String?
+  content String
+}
+
+model Message {
+  id        String   @id @default(uuid())
+  leadId    String
+  body      String
+  subject   String?
+  status    String   @default("PENDING")
+  sentAt    DateTime?
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  entity    String
+  entityId  String
+  action    String
+  before    Json?
+  after     Json?
+  createdAt DateTime @default(now())
+}
